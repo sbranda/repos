@@ -2529,3 +2529,20 @@ button.repo-link,
 .forgotten-go {
   margin-top: 0.75rem;
 }
+
+/* ============ Entrar con GitHub ============ */
+button.github-login {
+  justify-content: center;
+}
+.login-card .or {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.15rem 0;
+}
+.login-card .or::before,
+.login-card .or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
+}

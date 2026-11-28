@@ -1,0 +1,5 @@
+# Solo hace falta si lo publicás desde la terminal (npx wrangler deploy).
+# Desde el panel de Cloudflare alcanza con pegar index.js.
+name = "mis-repos-login"
+main = "index.js"
+compatibility_date = "2026-11-01"

@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { Archive, Download, KeyRound, Layers, ShieldCheck, WifiOff, Zap } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Archive, Download, KeyRound, Layers, LogIn, ShieldCheck, WifiOff, Zap } from 'lucide-react'
 import Logo from './Logo'
+import { exchangeCode, oauthEnabled, startOAuth, takeOAuthReturn } from '../oauth'
 
 const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new'
 const CLASSIC_URL = 'https://github.com/settings/tokens/new?scopes=repo,security_events&description=Mis%20repos'
@@ -16,6 +17,28 @@ export default function Login({ onLogin, onInstall, online }: Props) {
   const [remember, setRemember] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [oauthBusy, setOauthBusy] = useState(false)
+
+  // Volviendo de "Entrar con GitHub": cambiamos el code por el token y entramos.
+  useEffect(() => {
+    const ret = takeOAuthReturn()
+    if (!ret) return
+    if (ret.error || !ret.code) {
+      setError(ret.error)
+      return
+    }
+    setOauthBusy(true)
+    exchangeCode(ret.code)
+      .then((t) => onLogin(t, ret.remember))
+      .catch((err) => setError(err instanceof Error ? err.message : String(err)))
+      .finally(() => setOauthBusy(false))
+  }, [onLogin])
+
+  function github() {
+    setError(null)
+    setOauthBusy(true)
+    startOAuth(remember)
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -39,7 +62,10 @@ export default function Login({ onLogin, onInstall, online }: Props) {
           <h1>
             Tus repos, <span className="gradient-text">bajo control</span>
           </h1>
-          <p className="muted">Buscá, ordená, editá y archivá todos tus repositorios de GitHub desde un solo lugar. Sirve para cualquier cuenta: entrás con tu token y ves tus repos.</p>
+          <p className="muted">
+            Buscá, ordená, editá y archivá todos tus repositorios de GitHub desde un solo lugar. Sirve para cualquier cuenta: entrás con{' '}
+            {oauthEnabled ? 'GitHub' : 'tu token'} y ves tus repos.
+          </p>
           <ul className="features">
             <li>
               <Layers size={16} /> Todo en una vista
@@ -65,6 +91,16 @@ export default function Login({ onLogin, onInstall, online }: Props) {
         )}
 
         <form onSubmit={submit} className="card login-card">
+          {oauthEnabled && (
+            <>
+              <button type="button" className="primary big github-login" onClick={github} disabled={oauthBusy || loading || !online}>
+                <LogIn size={18} /> {oauthBusy ? 'Entrando…' : 'Entrar con GitHub'}
+              </button>
+              <p className="or muted small">
+                <span>o con un token personal</span>
+              </p>
+            </>
+          )}
           <label htmlFor="token" className="field-label">
             <KeyRound size={16} /> Token personal de GitHub
           </label>
@@ -79,19 +115,27 @@ export default function Login({ onLogin, onInstall, online }: Props) {
           />
           <label className="check">
             <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-            Recordarlo en este navegador
+            {oauthEnabled ? 'Recordarme en este navegador' : 'Recordarlo en este navegador'}
           </label>
           {error && <p className="error" role="alert">{error}</p>}
-          <button type="submit" className="primary big" disabled={loading || !token.trim() || !online}>
+          <button type="submit" className={oauthEnabled ? 'big' : 'primary big'} disabled={loading || oauthBusy || !token.trim() || !online}>
             {loading ? 'Entrando…' : 'Entrar'}
           </button>
           <p className="muted small secure">
-            <ShieldCheck size={14} /> El token se guarda solo en tu navegador y se usa únicamente con api.github.com.
+            <ShieldCheck size={14} />{' '}
+            {oauthEnabled
+              ? 'Con cualquiera de las dos formas, el acceso se guarda solo en tu navegador y se usa únicamente con api.github.com.'
+              : 'El token se guarda solo en tu navegador y se usa únicamente con api.github.com.'}
           </p>
         </form>
 
         <details className="card help">
           <summary>¿Cómo creo el token?</summary>
+          {oauthEnabled && (
+            <p className="small">
+              Con <b>Entrar con GitHub</b> no hace falta. El token sirve si preferís elegir permisos más finos o repos sueltos.
+            </p>
+          )}
           <ol>
             <li>
               Abrí{' '}
