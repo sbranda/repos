@@ -24,6 +24,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Si alguna prueba falla, no se publica: queda andando la versión anterior.
+      - run: npm test
       - run: npm run build
         env:
           # Para "Entrar con GitHub" (Settings → Secrets and variables → Actions → Variables).
