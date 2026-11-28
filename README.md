@@ -51,7 +51,7 @@ GitHub Pages no puede guardar secretos, y para cambiar el permiso que da GitHub 
 Para configurarlo una vez:
 
 1. **Cloudflare** (cuenta gratis): *Workers & Pages → Create → Start with Hello World*, nombre `mis-repos-login`, *Deploy*. Después *Edit code*, reemplazá todo por el contenido de `worker/index.js` y *Deploy*. Anotá la dirección (`https://mis-repos-login.<algo>.workers.dev`).
-2. **GitHub**: [New OAuth App](https://github.com/settings/applications/new) con *Homepage URL* y *Authorization callback URL* `https://sbranda.github.io/repos/`. Copiá el *Client ID* y tocá *Generate a new client secret*.
+2. **GitHub**: [New OAuth App](https://github.com/settings/applications/new) con *Homepage URL* y *Redirect URI* (o *Authorization callback URL*) `https://sbranda.github.io/repos/`. Dejá **sin tildar** *Expire user access tokens*: la app no renueva el acceso sola. Copiá el *Client ID* y tocá *Generate a new client secret*.
 3. **Cloudflare**, en el Worker: *Settings → Variables and Secrets*. Agregá `GITHUB_CLIENT_ID` (Text) y `GITHUB_CLIENT_SECRET` (**Secret**) y *Deploy*. Abrí la dirección del Worker: tiene que decir "funcionando".
 4. **Este repo**: *Settings → Secrets and variables → Actions → Variables*, agregá `OAUTH_CLIENT_ID` (el Client ID) y `OAUTH_WORKER_URL` (la dirección del Worker). En el próximo deploy aparece el botón.
 
