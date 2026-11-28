@@ -89,11 +89,15 @@ export function reposCsv(repos: Repo[], ci: CiMap = {}): string {
   )
 }
 
-export function pendientesCsv(items: (SearchItem & { kind: 'pr' | 'issue'; repoName: string })[]): string {
+const MOTIVO = { review: 'Revisión pedida', assigned: 'Asignado', mention: 'Mención', unanswered: 'Sin respuesta' } as const
+
+export function pendientesCsv(items: (SearchItem & { kind: 'pr' | 'issue'; repoName: string; reasons?: (keyof typeof MOTIVO)[] })[]): string {
+  const motivos = items.some((i) => i.reasons)
   return toCsv(
-    ['Tipo', 'Repo', 'Número', 'Título', 'Borrador', 'Autor', 'Etiquetas', 'Comentarios', 'Creado', 'Última actividad', 'URL'],
+    ['Tipo', ...(motivos ? ['Motivo'] : []), 'Repo', 'Número', 'Título', 'Borrador', 'Autor', 'Etiquetas', 'Comentarios', 'Creado', 'Última actividad', 'URL'],
     items.map((i) => [
       i.kind === 'pr' ? 'PR' : 'Issue',
+      ...(motivos ? [(i.reasons ?? []).map((r) => MOTIVO[r]).join(', ')] : []),
       i.repoName,
       i.number,
       i.title,

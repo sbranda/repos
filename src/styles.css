@@ -2450,3 +2450,26 @@ button.repo-link,
     width: 100%;
   }
 }
+
+/* ============ Pendientes: "Te esperan" ============ */
+.mode-seg button {
+  font-weight: 700;
+}
+.reason-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.badge.reason {
+  border-color: transparent;
+  background: var(--primary-soft);
+  color: var(--accent-text, var(--primary));
+}
+.badge.reason.review {
+  background: var(--green-soft);
+  color: var(--green-text, var(--green));
+}
+.badge.reason.unanswered {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
