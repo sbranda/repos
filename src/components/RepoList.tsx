@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { Repo } from '../github'
-import { Archive, Building2, CircleCheck, CircleX, Clock, Download, GitFork, Globe, LoaderCircle, Lock, Pin, RefreshCw, Search, SlidersHorizontal, Star } from 'lucide-react'
+import { Archive, Building2, CircleCheck, CircleX, Clock, Download, GitFork, Globe, Hourglass, ListChecks, LoaderCircle, Lock, Pin, RefreshCw, Search, SlidersHorizontal, Star } from 'lucide-react'
+import { FORGOTTEN_MONTHS, forgottenLabel, isForgotten, type ForgottenMonths } from '../forgotten'
 import { CI_LABEL, type CiMap } from '../ci'
 import { diasDesde, haceCuanto } from '../util'
 import { languageColor } from '../languages'
@@ -20,6 +21,8 @@ export interface Filters {
   sort: 'pushed' | 'name' | 'stars'
   /** Mostrar solo los favoritos. */
   onlyFavs: boolean
+  /** Mostrar solo los olvidados (activos sin push hace meses). */
+  onlyForgotten: boolean
 }
 
 export const DEFAULT_FILTERS: Filters = {
@@ -34,10 +37,17 @@ export const DEFAULT_FILTERS: Filters = {
   ci: 'all',
   sort: 'pushed',
   onlyFavs: false,
+  onlyForgotten: false,
 }
 
 /** Filtra y ordena. Los favoritos siempre van primero, cada grupo con el orden elegido. */
-export function applyFilters(repos: Repo[], f: Filters, ci: CiMap = {}, favs: Set<number> = new Set()): Repo[] {
+export function applyFilters(
+  repos: Repo[],
+  f: Filters,
+  ci: CiMap = {},
+  favs: Set<number> = new Set(),
+  forgottenMonths: ForgottenMonths = 12,
+): Repo[] {
   const q = f.text.trim().toLowerCase()
   const out = repos.filter((r) => {
     if (
@@ -48,6 +58,7 @@ export function applyFilters(repos: Repo[], f: Filters, ci: CiMap = {}, favs: Se
     )
       return false
     if (f.onlyFavs && !favs.has(r.id)) return false
+    if (f.onlyForgotten && !isForgotten(r, forgottenMonths)) return false
     if (f.topic && !(r.topics ?? []).includes(f.topic)) return false
     if (f.language && (r.language ?? 'Sin lenguaje') !== f.language) return false
     if (f.visibility === 'public' && r.private) return false
@@ -97,15 +108,28 @@ interface Props {
   onToggleFav: (id: number) => void
   /** Al mirar todas las cuentas: tu usuario, para marcar los repos de organizaciones. */
   me?: string | null
+  /** Meses sin push para que un repo cuente como olvidado. */
+  forgottenMonths: ForgottenMonths
+  onForgottenMonths: (m: ForgottenMonths) => void
 }
 
-export default function RepoList({ compact, repos, visible, loading, savedAt, filters, onFilters, selectedId, onSelect, checked, onChecked, ci, ciPending, favs, onToggleFav, me }: Props) {
+export default function RepoList({ compact, repos, visible, loading, savedAt, filters, onFilters, selectedId, onSelect, checked, onChecked, ci, ciPending, favs, onToggleFav, me, forgottenMonths, onForgottenMonths }: Props) {
   const languages = useMemo(
     () => [...new Set(repos.map((r) => r.language ?? 'Sin lenguaje'))].sort((a, b) => a.localeCompare(b)),
     [repos],
   )
   const topics = useMemo(() => allTopics(repos), [repos])
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => onFilters({ ...filters, [k]: v })
+  const forgotten = useMemo(() => repos.filter((r) => isForgotten(r, forgottenMonths)), [repos, forgottenMonths])
+
+  /** Muestra solo los olvidados y los deja seleccionados, listos para archivar. */
+  function selectForgotten() {
+    const f = { ...filters, onlyForgotten: true, status: filters.status === 'archived' ? 'active' : filters.status } as Filters
+    onFilters(f)
+    const next = new Set(checked)
+    for (const r of applyFilters(repos, f, ci, favs, forgottenMonths)) next.add(r.id)
+    onChecked(next)
+  }
 
   const allVisibleChecked = visible.length > 0 && visible.every((r) => checked.has(r.id))
   function toggleAll() {
@@ -204,6 +228,43 @@ export default function RepoList({ compact, repos, visible, loading, savedAt, fi
           )}
         </div>
       </div>
+
+      {(forgotten.length > 0 || filters.onlyForgotten) && filters.status !== 'archived' && (
+        <div className="forgotten-bar" role="region" aria-label="Repos olvidados">
+          <Hourglass size={18} className="forgotten-icon" aria-hidden="true" />
+          <p>
+            {forgotten.length === 0 ? (
+              'Ningún repo olvidado'
+            ) : (
+              <>
+                <b>{forgotten.length}</b> {forgotten.length === 1 ? 'repo olvidado' : 'repos olvidados'}
+              </>
+            )}
+            : sin push hace más de{' '}
+            <select
+              value={forgottenMonths}
+              onChange={(e) => onForgottenMonths(Number(e.target.value) as ForgottenMonths)}
+              aria-label="Meses sin push para considerarlo olvidado"
+            >
+              {FORGOTTEN_MONTHS.map((m) => (
+                <option key={m} value={m}>
+                  {forgottenLabel(m)}
+                </option>
+              ))}
+            </select>
+          </p>
+          <div className="row">
+            <button className="small-btn" aria-pressed={filters.onlyForgotten} onClick={() => set('onlyForgotten', !filters.onlyForgotten)}>
+              {filters.onlyForgotten ? 'Ver todos' : 'Ver solo esos'}
+            </button>
+            {forgotten.length > 0 && (
+              <button className="small-btn" onClick={selectForgotten} title="Seleccionarlos para archivarlos de una">
+                <ListChecks size={14} aria-hidden="true" /> Seleccionarlos
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="list-head">
         <label className="check">
@@ -307,6 +368,11 @@ export default function RepoList({ compact, repos, visible, loading, savedAt, fi
                 {r.archived && (
                   <span className="badge warn">
                     <Archive size={12} /> Archivado
+                  </span>
+                )}
+                {isForgotten(r, forgottenMonths) && (
+                  <span className="badge forgotten" title={`Sin push ${haceCuanto(r.pushed_at)}`}>
+                    <Hourglass size={12} aria-hidden="true" /> Olvidado
                   </span>
                 )}
                 {r.fork && (

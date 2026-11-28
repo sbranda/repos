@@ -16,6 +16,7 @@ import ThemeToggle from './components/ThemeToggle'
 import { useTheme } from './theme'
 import { clearCi, useCiStatuses } from './ci'
 import { useFavorites } from './favorites'
+import { useForgottenMonths } from './forgotten'
 import { useKeyboardShortcuts } from './shortcuts'
 import { useAccount } from './accounts'
 import AccountSelect from './components/AccountSelect'
@@ -142,7 +143,8 @@ export default function App() {
   const { ci, pending: ciPending } = useCiStatuses(gh, repos, savedAt, online, loading)
   const { favs, toggleFav } = useFavorites(user?.login ?? null)
   useKeyboardShortcuts(!!user)
-  const visible = useMemo(() => applyFilters(scoped, filters, ci, favs), [scoped, filters, ci, favs])
+  const [forgottenMonths, setForgottenMonths] = useForgottenMonths()
+  const visible = useMemo(() => applyFilters(scoped, filters, ci, favs, forgottenMonths), [scoped, filters, ci, favs, forgottenMonths])
   const selected = repos.find((r) => r.id === selectedId) ?? null
 
   // Al cerrar el detalle, el foco vuelve al repo que estaba abierto (si no, queda perdido).
@@ -273,6 +275,11 @@ export default function App() {
               setSelectedId(id)
               setView('repos')
             }}
+            forgottenMonths={forgottenMonths}
+            onShowForgotten={() => {
+              setFilters({ ...DEFAULT_FILTERS, onlyForgotten: true })
+              setView('repos')
+            }}
           />
         </div>
       ) : (
@@ -295,6 +302,8 @@ export default function App() {
             ciPending={ciPending}
             favs={favs}
             onToggleFav={toggleFav}
+            forgottenMonths={forgottenMonths}
+            onForgottenMonths={setForgottenMonths}
           />
         </section>
 

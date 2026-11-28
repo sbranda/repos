@@ -2473,3 +2473,59 @@ button.repo-link,
   background: var(--warn-bg);
   color: var(--warn-text);
 }
+
+/* Repos olvidados: aviso arriba de la lista, insignia y advertencia al archivar. */
+.forgotten-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--amber-soft);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
+}
+.forgotten-bar .forgotten-icon {
+  color: var(--amber);
+  flex: none;
+}
+.forgotten-bar p {
+  margin: 0;
+  flex: 1 1 14rem;
+  font-size: 0.9rem;
+}
+.forgotten-bar select {
+  margin-left: 0.15rem;
+  padding: 0.15rem 0.4rem;
+  font: inherit;
+  font-weight: 700;
+}
+.forgotten-bar .row {
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.forgotten-bar .small-btn[aria-pressed='true'] {
+  background: var(--amber);
+  color: var(--surface);
+  border-color: transparent;
+}
+.badge.forgotten {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border-color: transparent;
+}
+.archive-warning {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+.archive-warning p {
+  margin: 0 0 0.5rem;
+}
+.forgotten-go {
+  margin-top: 0.75rem;
+}

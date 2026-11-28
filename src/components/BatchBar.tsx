@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import type { GitHub, Repo, RepoChanges } from '../github'
+import { GitHubError, type GitHub, type Repo, type RepoChanges } from '../github'
 import { Archive, ArchiveRestore, Eye, EyeOff, Tag, Tags, X } from 'lucide-react'
 import ConfirmDialog from './ConfirmDialog'
 import TopicsInput from './TopicsInput'
 import { MAX_TOPICS } from '../topics'
+import { haceCuanto } from '../util'
 
 type Action = 'archive' | 'unarchive' | 'private' | 'public' | 'addTopics' | 'removeTopics'
 
@@ -91,6 +92,8 @@ export default function BatchBar({ gh, repos, knownTopics, onUpdated, onClear }:
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(0)
   const [results, setResults] = useState<Result[] | null>(null)
+  // Archivar cambia los repos en GitHub: se pide tildar que se entiende antes de confirmar.
+  const [understood, setUnderstood] = useState(false)
 
   const def = action ? ACTIONS[action] : null
   const plan = useMemo(
@@ -108,6 +111,7 @@ export default function BatchBar({ gh, repos, knownTopics, onUpdated, onClear }:
   function open(a: Action) {
     setResults(null)
     setTopics([])
+    setUnderstood(false)
     setAction(a)
   }
 
@@ -122,7 +126,10 @@ export default function BatchBar({ gh, repos, knownTopics, onUpdated, onClear }:
         onUpdated(await gh.updateRepo(repo, changes))
         out.push({ name: repo.name, ok: true })
       } catch (err) {
-        out.push({ name: repo.name, ok: false, message: err instanceof Error ? err.message : String(err) })
+        let message = err instanceof Error ? err.message : String(err)
+        if (err instanceof GitHubError && err.status === 403)
+          message += ' Revisá que el token tenga Administration: Read and write (o el permiso repo si es classic).'
+        out.push({ name: repo.name, ok: false, message })
       }
       setProgress((p) => p + 1)
     }
@@ -176,7 +183,7 @@ export default function BatchBar({ gh, repos, knownTopics, onUpdated, onClear }:
           busyLabel={`Aplicando ${progress}/${n}…`}
           danger={def.danger}
           busy={busy}
-          confirmDisabled={!n}
+          confirmDisabled={!n || (action === 'archive' && !understood)}
           onConfirm={run}
           onCancel={() => setAction(null)}
         >
@@ -215,6 +222,7 @@ export default function BatchBar({ gh, repos, knownTopics, onUpdated, onClear }:
                 {plan.map(({ repo, changes }) => (
                   <li key={repo.id}>
                     <code>{repo.name}</code>
+                    {action === 'archive' && <span className="muted small"> · último push {haceCuanto(repo.pushed_at)}</span>}
                     {changes.topics && (
                       <span className="muted small">
                         {' '}
@@ -245,7 +253,19 @@ export default function BatchBar({ gh, repos, knownTopics, onUpdated, onClear }:
               GitHub. No se toca{tooMany.length === 1 ? '' : 'n'}.
             </p>
           )}
-          {action === 'archive' && <p className="small">Quedan de solo lectura. Se pueden desarchivar cuando quieras.</p>}
+          {action === 'archive' && n > 0 && (
+            <div className="archive-warning">
+              <p className="small">
+                <b>Esto cambia {n === 1 ? 'el repo' : 'los repos'} en GitHub.</b> Quedan de solo lectura: nadie puede pushear, abrir issues o PRs ni
+                comentar. El código, los issues y el sitio (si tiene) siguen ahí, y se pueden desarchivar cuando quieras desde la lista
+                (filtro Archivados).
+              </p>
+              <label className="check">
+                <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
+                Entiendo, archivar {n === 1 ? 'este repo' : `estos ${n} repos`}
+              </label>
+            </div>
+          )}
           {action === 'public' && <p className="small">Cualquiera va a poder ver el código y todo su historial.</p>}
         </ConfirmDialog>
       )}
