@@ -14,6 +14,7 @@ import {
 import type { GitHub, Repo, SearchResult } from '../github'
 import { languageColor } from '../languages'
 import { diasDesde, haceCuanto } from '../util'
+import { forgottenLabel, isForgotten, type ForgottenMonths } from '../forgotten'
 
 interface Props {
   gh: GitHub
@@ -22,6 +23,10 @@ interface Props {
   repos: Repo[]
   loading: boolean
   onOpenRepo: (id: number) => void
+  /** Meses sin push para que un repo cuente como olvidado. */
+  forgottenMonths: ForgottenMonths
+  /** Ir a la lista mostrando solo los olvidados. */
+  onShowForgotten: () => void
 }
 
 type Search = { state: 'loading' } | { state: 'ok'; data: SearchResult } | { state: 'error'; message: string }
@@ -36,7 +41,7 @@ const AGE_BUCKETS = [
 
 const TOP_LANGUAGES = 8
 
-export default function Summary({ gh, owners, repos, loading, onOpenRepo }: Props) {
+export default function Summary({ gh, owners, repos, loading, onOpenRepo, forgottenMonths, onShowForgotten }: Props) {
   const [prs, setPrs] = useState<Search>({ state: 'loading' })
   const [issues, setIssues] = useState<Search>({ state: 'loading' })
 
@@ -97,9 +102,9 @@ export default function Summary({ gh, owners, repos, loading, onOpenRepo }: Prop
   const inactive = useMemo(
     () =>
       active
-        .filter((r) => diasDesde(r.pushed_at) >= 365)
+        .filter((r) => isForgotten(r, forgottenMonths))
         .sort((a, b) => (a.pushed_at ?? '').localeCompare(b.pushed_at ?? '')),
-    [active],
+    [active, forgottenMonths],
   )
 
   const repoByUrl = useMemo(() => {
@@ -132,9 +137,9 @@ export default function Summary({ gh, owners, repos, loading, onOpenRepo }: Prop
         <Tile
           tone="amber"
           icon={<Clock size={18} />}
-          label="Inactivos"
+          label="Olvidados"
           value={inactive.length}
-          sub="sin cambios hace más de 1 año"
+          sub={`sin push hace más de ${forgottenLabel(forgottenMonths)}`}
         />
       </div>
 
@@ -190,9 +195,9 @@ export default function Summary({ gh, owners, repos, loading, onOpenRepo }: Prop
           <h3>Último cambio</h3>
           <p className="muted small panel-sub">Cuánto hace que recibió un push cada repo activo</p>
           <AgeBar ages={ages} total={active.length} />
-          <h4 className="panel-h4">Inactivos hace más de un año</h4>
+          <h4 className="panel-h4">Olvidados: sin push hace más de {forgottenLabel(forgottenMonths)}</h4>
           {inactive.length === 0 ? (
-            <p className="muted small">Ninguno. Todos tus repos activos tuvieron cambios este año.</p>
+            <p className="muted small">Ninguno. Todos tus repos activos tuvieron cambios en ese tiempo.</p>
           ) : (
             <ul className="link-list">
               {inactive.slice(0, 6).map((r) => (
@@ -205,6 +210,11 @@ export default function Summary({ gh, owners, repos, loading, onOpenRepo }: Prop
               ))}
               {inactive.length > 6 && <li className="muted small more">y {inactive.length - 6} más</li>}
             </ul>
+          )}
+          {inactive.length > 0 && (
+            <button className="small-btn forgotten-go" onClick={onShowForgotten}>
+              <Archive size={14} aria-hidden="true" /> Ver y archivar
+            </button>
           )}
         </section>
 
