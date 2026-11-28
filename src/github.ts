@@ -466,6 +466,13 @@ export class GitHub {
     return { items: [...byId.values()], truncated }
   }
 
+  /** PRs o issues que abrió otra persona en esas cuentas desde `since` (ISO). */
+  async searchCreatedSince(owners: string[], kind: 'pr' | 'issue', login: string, since: string, max = 50): Promise<SearchResult> {
+    // La búsqueda acepta fecha y hora sin milisegundos: 2026-11-28T21:03:00Z.
+    const at = since.replace(/\.\d+Z$/, 'Z')
+    return this.searchIssues(`is:${kind} ${ownersQuery(owners)} archived:false -author:${login} created:>=${at}`, max)
+  }
+
   private async searchIssues(query: string, max: number): Promise<SearchResult> {
     let next: string | null = `/search/issues?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=100`
     const items: SearchItem[] = []
