@@ -3029,3 +3029,146 @@ button.github-login {
     transform: scale(0.85);
   }
 }
+
+/* ============ Recorrido guiado ============ */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+}
+.tour-shade {
+  position: absolute;
+  inset: 0;
+}
+.tour-shade.full {
+  background: rgb(10 8 25 / 0.55);
+}
+.tour-spot {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 3px var(--primary),
+    0 0 0 9999px rgb(10 8 25 / 0.55);
+  pointer-events: none;
+  transition:
+    top 0.3s var(--ease),
+    left 0.3s var(--ease),
+    width 0.3s var(--ease),
+    height 0.3s var(--ease);
+}
+.tour-bubble {
+  position: fixed;
+  width: min(340px, calc(100vw - 32px));
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  padding: 0.9rem 1rem 1rem;
+  transition:
+    top 0.3s var(--ease),
+    left 0.3s var(--ease);
+  animation: tour-in 0.25s var(--ease);
+}
+.tour-bubble.measuring {
+  visibility: hidden;
+  top: 0;
+  left: 0;
+}
+.tour-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -0.3rem -0.4rem 0.2rem 0;
+}
+.tour-count {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: 0.02em;
+}
+.tour-close {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+.tour-bubble h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.35rem;
+}
+.tour-bubble p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+.tour-dots {
+  display: flex;
+  gap: 5px;
+  margin: 0.85rem 0 0.75rem;
+}
+.tour-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition:
+    width 0.25s var(--ease),
+    background 0.25s;
+}
+.tour-dots span.done {
+  background: color-mix(in srgb, var(--primary) 45%, var(--border-strong));
+}
+.tour-dots span.on {
+  width: 20px;
+  background: var(--primary);
+}
+.tour-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.tour-actions button {
+  min-height: 44px;
+}
+.tour-actions .link-btn {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  padding-left: 0.2rem;
+}
+@keyframes tour-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot,
+  .tour-bubble,
+  .tour-dots span {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Celulares angostos: entran todos los botones de arriba sin correr la página de costado.
+   El nombre queda solo para lectores de pantalla (el ícono sigue a la vista). */
+@media (max-width: 430px) {
+  .topbar {
+    gap: 0.5rem;
+  }
+  .user {
+    gap: 0.3rem;
+  }
+  .brand h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

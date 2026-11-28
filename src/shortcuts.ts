@@ -47,7 +47,7 @@ export function useKeyboardShortcuts(enabled: boolean) {
     if (!enabled) return
     function onKey(e: KeyboardEvent) {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return
-      if (document.querySelector('dialog[open]')) return
+      if (document.querySelector('dialog[open], .tour')) return
       const active = document.activeElement
 
       // "/" lleva al buscador desde cualquier lado, salvo mientras escribís.
