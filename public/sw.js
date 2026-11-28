@@ -1,4 +1,4 @@
-// Service worker de "Mis repos".
+// Service worker de "MiRepo".
 // - La página (index.html) va primero a la red, así siempre ves la última versión;
 //   si no hay conexión, usa la copia guardada.
 // - Los archivos de /assets/ llevan un hash en el nombre, así que se guardan para siempre.

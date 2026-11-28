@@ -4,7 +4,7 @@ import Logo from './Logo'
 import { exchangeCode, oauthEnabled, startOAuth, takeOAuthReturn } from '../oauth'
 
 const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new'
-const CLASSIC_URL = 'https://github.com/settings/tokens/new?scopes=repo,security_events&description=Mis%20repos'
+const CLASSIC_URL = 'https://github.com/settings/tokens/new?scopes=repo,security_events&description=MiRepo'
 
 interface Props {
   onLogin: (token: string, remember: boolean) => Promise<void>

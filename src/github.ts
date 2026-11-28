@@ -540,7 +540,7 @@ export class GitHub {
           err.status,
           repo.personal
             ? 'GitHub no dejó crear el repo. Si usás token personal, revisá que tenga "All repositories" y el permiso "Administration: Read and write".'
-            : `GitHub no dejó crear el repo en ${repo.owner}. Puede ser que la organización no deje crear repos a sus miembros, que no haya aprobado la app "Mis repos" (si entraste con GitHub) o que el token no sea de esa organización.`,
+            : `GitHub no dejó crear el repo en ${repo.owner}. Puede ser que la organización no deje crear repos a sus miembros, que no haya aprobado la app "MiRepo" (si entraste con GitHub) o que el token no sea de esa organización.`,
         )
       }
       throw err

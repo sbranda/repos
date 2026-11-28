@@ -34,7 +34,7 @@ const tarjetas = () => screen.queryAllByRole('button').filter((b) => b.classList
 describe('la app', () => {
   it('entra con un token y muestra tus repos activos', async () => {
     await entrarConToken()
-    expect(await screen.findByRole('heading', { name: /Mis repos/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /MiRepo/ })).toBeInTheDocument()
     await waitFor(() => expect(tarjetas()).toEqual(['sitio-web', 'api', 'viejo']))
     // Los archivados no se ven por defecto; los de la organización están en su propia cuenta.
     expect(screen.queryByText('guardado')).not.toBeInTheDocument()

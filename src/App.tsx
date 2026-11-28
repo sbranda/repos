@@ -168,7 +168,7 @@ export default function App() {
         <div className="brand">
           <Logo size={34} />
           <h1>
-            Mis <span className="gradient-text">repos</span>
+            Mi<span className="gradient-text">Repo</span>
           </h1>
         </div>
         <div className="user">

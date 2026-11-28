@@ -2964,3 +2964,66 @@ button.github-login {
     animation: none;
   }
 }
+
+/* ============ Splash de inicio ============ */
+/* Siempre en oscuro, sin importar el tema elegido. */
+.splash {
+  --bg: #0c0a17;
+  --primary-soft: #2a1f4d;
+  --border: #2a2545;
+  --muted: #a19dbd;
+  color-scheme: dark;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background:
+    radial-gradient(60% 50% at 50% 40%, var(--primary-soft), transparent 70%),
+    var(--bg);
+  transition: opacity 0.3s var(--ease);
+}
+.splash.leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+.splash-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6rem;
+  width: min(280px, 100%);
+  text-align: center;
+}
+.splash .logo {
+  filter: drop-shadow(0 18px 30px rgb(76 29 149 / 0.35));
+  animation: splash-pop 0.6s var(--ease) both;
+}
+.splash-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.splash-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--grad);
+  transition: width 0.05s linear;
+}
+.splash-sub {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+@keyframes splash-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
