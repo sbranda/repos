@@ -20,6 +20,8 @@ import { useForgottenMonths } from './forgotten'
 import { useKeyboardShortcuts } from './shortcuts'
 import { useAccount } from './accounts'
 import AccountSelect from './components/AccountSelect'
+import NewsButton from './components/News'
+import { useNews } from './news'
 import { Download, Inbox as InboxIcon, ShieldAlert, LayoutDashboard, LayoutGrid, LogOut, Plus, RefreshCw, WifiOff } from 'lucide-react'
 
 const TOKEN_KEY = 'repos:token'
@@ -142,6 +144,9 @@ export default function App() {
   const knownTopics = useMemo(() => allTopics(scoped).map(([t]) => t), [scoped])
   const { ci, pending: ciPending } = useCiStatuses(gh, repos, savedAt, online, loading)
   const { favs, toggleFav } = useFavorites(user?.login ?? null)
+  // Novedades de todas las cuentas (no solo la elegida), así "marcar como visto" vale para todo.
+  const allOwners = useMemo(() => owners.map((o) => o.login), [owners])
+  const news = useNews(gh, user?.login ?? null, allOwners.length ? allOwners : user ? [user.login] : [], repos, ci, online, savedAt)
   useKeyboardShortcuts(!!user)
   const [forgottenMonths, setForgottenMonths] = useForgottenMonths()
   const visible = useMemo(() => applyFilters(scoped, filters, ci, favs, forgottenMonths), [scoped, filters, ci, favs, forgottenMonths])
@@ -175,6 +180,18 @@ export default function App() {
           <button className="primary" onClick={() => setCreating(true)} disabled={!online} title="Crear un repo nuevo">
             <Plus size={16} /> <span className="hide-sm">Nuevo repo</span>
           </button>
+          <NewsButton
+            news={news}
+            online={online}
+            onOpenRepo={(id) => {
+              const r = repos.find((x) => x.id === id)
+              // Si el repo es de otra cuenta que la elegida, pasamos a esa cuenta para que se vea.
+              if (r && account && account !== r.owner.login) setAccount(r.owner.login)
+              setFilters(DEFAULT_FILTERS)
+              setSelectedId(id)
+              setView('repos')
+            }}
+          />
           <ThemeToggle theme={theme} onChange={setTheme} />
           <button className="icon-btn" onClick={reload} disabled={loading || !online} title="Actualizar" aria-label="Actualizar">
             <RefreshCw size={18} className={loading ? 'spin' : ''} />
