@@ -1,4 +1,4 @@
-name: Build
+name: Pruebas y build
 
 on:
   pull_request:
@@ -13,4 +13,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Si alguna prueba falla, el PR queda marcado en rojo.
+      - run: npm test
       - run: npm run build

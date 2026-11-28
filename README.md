@@ -64,7 +64,8 @@ Si preferís publicarla en tu cuenta: hacé un fork, en **Settings → Pages** e
 
 ## Publicación
 
-Cada push a `main` se publica solo con GitHub Actions (`.github/workflows/deploy.yml`). La primera vez hay que ir a
+Cada push a `main` se publica solo con GitHub Actions (`.github/workflows/deploy.yml`), siempre que pasen las pruebas
+automáticas: si alguna falla, no se publica y queda andando la versión anterior. La primera vez hay que ir a
 **Settings → Pages** del repo y en **Source** elegir **GitHub Actions**.
 
 ## Desarrollo
@@ -73,6 +74,10 @@ Cada push a `main` se publica solo con GitHub Actions (`.github/workflows/deploy
 npm install
 npm run dev      # http://localhost:5173/repos/
 npm run build    # genera dist/
+npm test         # pruebas automáticas (npm run test:watch las repite al guardar)
 ```
+
+Las pruebas usan Vitest y Testing Library, en `src/test/`. Corren en un navegador simulado (jsdom) contra una API de
+GitHub de mentira (`src/test/fakeGitHub.ts`), así no hace falta token ni internet. Corren en cada PR y antes de publicar.
 
 Stack: React 19, Vite y TypeScript, sin dependencias extra. Para probar *Entrar con GitHub* en local, corré con `VITE_OAUTH_CLIENT_ID` y `VITE_OAUTH_WORKER_URL` (el callback de la OAuth App tiene que apuntar a tu dirección local). La API de GitHub se llama con `fetch` desde `src/github.ts`.
