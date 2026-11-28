@@ -35,6 +35,8 @@ function slim(r: Repo): Repo {
     homepage: r.homepage,
     has_pages: r.has_pages,
     topics: r.topics ?? [],
+    ...(r.is_template ? { is_template: true } : {}),
+    ...(r.permissions ? { permissions: { admin: r.permissions.admin, push: r.permissions.push } } : {}),
   }
 }
 

@@ -7,6 +7,7 @@ import {
   CircleDot,
   CircleX,
   BookOpen,
+  ChartColumn,
   ExternalLink,
   GitCommitHorizontal,
   GitBranch,
@@ -24,6 +25,8 @@ import PagesPanel from './PagesPanel'
 import Readme from './Readme'
 import TopicsInput from './TopicsInput'
 import BranchCleanup from './BranchCleanup'
+import RepoStats from './RepoStats'
+import { storage } from '../util'
 import { sameTopics } from '../topics'
 
 interface Props {
@@ -70,6 +73,8 @@ export default function RepoDetail({ gh, repo, onUpdated, onClose, knownTopics, 
   const run = useSection<WorkflowRun | null>(() => gh.latestRun(repo), [key])
   const commits = useSection<Commit[]>(() => gh.listCommits(repo), [key])
   const readme = useSection<string | null>(() => gh.getReadmeHtml(repo), [key])
+  // Las estadísticas se piden recién al abrir la sección; recordamos si la dejaste abierta.
+  const [statsOpen, setStatsOpen] = useState(() => storage.get(STATS_KEY) === '1')
 
   const [form, setForm] = useState(() => formFrom(repo))
   const [pending, setPending] = useState<{ title: string; changes: RepoChanges; danger?: boolean } | null>(null)
@@ -179,6 +184,20 @@ export default function RepoDetail({ gh, repo, onUpdated, onClose, knownTopics, 
         branches={branches.state === 'ok' ? branches.data.map((b) => b.name) : null}
         onChanged={(has_pages) => onUpdated({ ...repo, has_pages })}
       />
+
+      <details
+        open={statsOpen}
+        onToggle={(e) => {
+          const open = (e.currentTarget as HTMLDetailsElement).open
+          setStatsOpen(open)
+          storage.set(STATS_KEY, open ? '1' : '0', true)
+        }}
+      >
+        <summary>
+          <ChartColumn size={16} /> Estadísticas
+        </summary>
+        {statsOpen && <RepoStats gh={gh} repo={repo} />}
+      </details>
 
       <details open>
         <summary>
@@ -362,6 +381,8 @@ export default function RepoDetail({ gh, repo, onUpdated, onClose, knownTopics, 
     </div>
   )
 }
+
+const STATS_KEY = 'repos:stats-open'
 
 function formFrom(r: Repo) {
   return { name: r.name, description: r.description ?? '', homepage: r.homepage ?? '', private: r.private, topics: r.topics ?? [] }
