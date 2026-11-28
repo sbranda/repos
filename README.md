@@ -1,4 +1,4 @@
-# Mis repos
+# MiRepo
 
 App web para administrar tus repositorios de GitHub desde un solo lugar. Se publica en **https://sbranda.github.io/repos/**.
 
@@ -27,7 +27,7 @@ Instalada se abre en su propia ventana y carga aunque no haya conexión. Los dat
 
 ## Cómo entrar
 
-La forma más simple es el botón **Entrar con GitHub**: GitHub te pregunta si le das acceso a "Mis repos" y volvés adentro, sin crear nada. Pide los permisos `repo` y `security_events` (lo mismo que un token classic), así que ve tus repos y los de tus organizaciones.
+La forma más simple es el botón **Entrar con GitHub**: GitHub te pregunta si le das acceso a "MiRepo" y volvés adentro, sin crear nada. Pide los permisos `repo` y `security_events` (lo mismo que un token classic), así que ve tus repos y los de tus organizaciones.
 
 Si preferís elegir permisos más finos, también podés entrar con un **token personal**:
 

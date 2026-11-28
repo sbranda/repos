@@ -1,4 +1,4 @@
-// Servidor chico para "Entrar con GitHub" en Mis repos (Cloudflare Worker, plan gratis).
+// Servidor chico para "Entrar con GitHub" en MiRepo (Cloudflare Worker, plan gratis).
 //
 // Hace una sola cosa: recibe el `code` que GitHub le da a la app y lo cambia por un
 // token usando el client secret. El secret vive acá (como Secret de Cloudflare) y
@@ -26,8 +26,8 @@ export default {
     if (request.method === 'GET' && !origin) {
       return new Response(
         configured
-          ? 'Servidor de ingreso de Mis repos: funcionando.'
-          : 'Servidor de ingreso de Mis repos: falta cargar GITHUB_CLIENT_ID y GITHUB_CLIENT_SECRET.',
+          ? 'Servidor de ingreso de MiRepo: funcionando.'
+          : 'Servidor de ingreso de MiRepo: falta cargar GITHUB_CLIENT_ID y GITHUB_CLIENT_SECRET.',
         { headers: { 'Content-Type': 'text/plain; charset=utf-8' } },
       )
     }

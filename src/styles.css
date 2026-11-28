@@ -2966,7 +2966,13 @@ button.github-login {
 }
 
 /* ============ Splash de inicio ============ */
+/* Siempre en oscuro, sin importar el tema elegido. */
 .splash {
+  --bg: #0c0a17;
+  --primary-soft: #2a1f4d;
+  --border: #2a2545;
+  --muted: #a19dbd;
+  color-scheme: dark;
   position: fixed;
   inset: 0;
   z-index: 1000;

@@ -1,6 +1,6 @@
 {
-  "name": "Mis repos",
-  "short_name": "Mis repos",
+  "name": "MiRepo",
+  "short_name": "MiRepo",
   "description": "Administrá tus repositorios de GitHub desde un solo lugar.",
   "lang": "es",
   "id": "/repos/",
