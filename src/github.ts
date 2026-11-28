@@ -25,6 +25,21 @@ export interface Repo {
   topics?: string[]
   /** Si es una plantilla: se puede usar para crear repos nuevos con sus archivos. */
   is_template?: boolean
+  /** Qué podés hacer vos en el repo. Viene en la lista; puede faltar en la lista guardada vieja. */
+  permissions?: { admin: boolean; push: boolean; pull?: boolean }
+}
+
+/** Commits por semana del último año (la semana empieza el domingo, en segundos Unix). */
+export interface WeekActivity {
+  week: number
+  total: number
+}
+
+/** Visitas o clones de los últimos 14 días. */
+export interface Traffic {
+  count: number
+  uniques: number
+  days: { timestamp: string; count: number; uniques: number }[]
 }
 
 export interface User {
@@ -360,6 +375,48 @@ export class GitHub {
       // Un repo vacío responde 409: lo tratamos como "sin commits".
       if (err instanceof GitHubError && err.status === 409) return []
       throw contentsHint(err)
+    }
+  }
+
+  /** Bytes de código por lenguaje. */
+  async languages(repo: Repo): Promise<Record<string, number>> {
+    return (await this.request<Record<string, number>>(`/repos/${repo.full_name}/languages`)).data
+  }
+
+  /**
+   * Commits por semana de las últimas 52 semanas. GitHub lo calcula aparte: la primera vez
+   * responde 202 ("lo estoy calculando") y hay que volver a pedirlo en unos segundos.
+   */
+  async commitActivity(repo: Repo): Promise<WeekActivity[] | 'computing'> {
+    for (let i = 0; i < 4; i++) {
+      let r: { data: WeekActivity[] | Record<string, never>; res: Response }
+      try {
+        r = await this.request<WeekActivity[]>(`/repos/${repo.full_name}/stats/commit_activity`)
+      } catch (err) {
+        throw contentsHint(err)
+      }
+      if (r.res.status === 204) return []
+      if (r.res.status !== 202 && Array.isArray(r.data)) return r.data.map((w) => ({ week: w.week, total: w.total }))
+      await new Promise((ok) => setTimeout(ok, 1500 * (i + 1)))
+    }
+    return 'computing'
+  }
+
+  /**
+   * Visitas (o clones) de los últimos 14 días, día por día. GitHub solo se las muestra a
+   * quien puede escribir en el repo; con token personal hace falta "Administration: Read-only".
+   */
+  async traffic(repo: Repo, kind: 'views' | 'clones'): Promise<Traffic> {
+    try {
+      const { data } = await this.request<{ count: number; uniques: number } & Record<string, Traffic['days']>>(
+        `/repos/${repo.full_name}/traffic/${kind}?per=day`,
+      )
+      return { count: data.count, uniques: data.uniques, days: data[kind] ?? [] }
+    } catch (err) {
+      if (err instanceof GitHubError && (err.status === 403 || err.status === 404)) {
+        throw new GitHubError(err.status, 'traffic-forbidden')
+      }
+      throw err
     }
   }
 
