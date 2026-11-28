@@ -10,6 +10,8 @@ import { daysAgo, installFakeGitHub, json, makeRepo, type FakeGitHub } from './f
 let api: FakeGitHub
 
 beforeEach(() => {
+  // El recorrido guiado tiene sus propias pruebas (tour.test.tsx); acá ya lo vio.
+  localStorage.setItem('repos:tour:seba', '1')
   api = installFakeGitHub({
     repos: [
       makeRepo({ name: 'sitio-web', description: 'Mi página', topics: ['web'], pushed_at: daysAgo(1) }),

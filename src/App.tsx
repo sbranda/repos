@@ -22,7 +22,9 @@ import { useAccount } from './accounts'
 import AccountSelect from './components/AccountSelect'
 import NewsButton from './components/News'
 import { useNews } from './news'
-import { Download, Inbox as InboxIcon, ShieldAlert, LayoutDashboard, LayoutGrid, LogOut, Plus, RefreshCw, WifiOff } from 'lucide-react'
+import Tour from './components/Tour'
+import { markTourSeen, splash, tourSeen } from './tour'
+import { CircleHelp, Download, Inbox as InboxIcon, ShieldAlert, LayoutDashboard, LayoutGrid, LogOut, Plus, RefreshCw, WifiOff } from 'lucide-react'
 
 const TOKEN_KEY = 'repos:token'
 const VIEW_KEY = 'repos:view'
@@ -54,6 +56,7 @@ export default function App() {
   const [savedAt, setSavedAt] = useState<number | null>(null)
   // La lista guardada vive donde vive el token: localStorage si eligió "Recordarlo".
   const rememberRef = useRef(false)
+  const [touring, setTouring] = useState(false)
   const install = useInstallPrompt()
   const online = useOnline()
 
@@ -157,6 +160,30 @@ export default function App() {
     setSelectedId(null)
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`.repo-row[data-repo-id="${id}"]`)?.focus())
   }
+  // El recorrido arranca solo la primera vez que esta cuenta entra, cuando se fue el splash
+  // y ya hay repos en pantalla (o terminó de cargar sin ninguno).
+  const login_ = user?.login ?? null
+  const listReady = repos.length > 0 || (!loading && savedAt !== null)
+  useEffect(() => {
+    if (!login_ || !listReady || touring || tourSeen(login_)) return
+    const t = setTimeout(() => startTour(), Math.max(0, splash.until - Date.now()) + 400)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [login_, listReady])
+
+  function startTour() {
+    setView('repos')
+    setSelectedId(null)
+    setChecked(new Set())
+    window.scrollTo?.(0, 0)
+    setTouring(true)
+  }
+  function endTour() {
+    if (user) markTourSeen(user.login)
+    setTouring(false)
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('.help-btn')?.focus())
+  }
+
   const checkedRepos = repos.filter((r) => checked.has(r.id))
 
   if (booting) return <div className="login-page"><main className="login muted">Cargando…</main></div>
@@ -177,7 +204,7 @@ export default function App() {
               <Download size={16} /> <span className="hide-sm">Instalar app</span>
             </button>
           )}
-          <button className="primary" onClick={() => setCreating(true)} disabled={!online} title="Crear un repo nuevo">
+          <button className="primary new-repo-btn" onClick={() => setCreating(true)} disabled={!online} title="Crear un repo nuevo">
             <Plus size={16} /> <span className="hide-sm">Nuevo repo</span>
           </button>
           <NewsButton
@@ -192,6 +219,9 @@ export default function App() {
               setView('repos')
             }}
           />
+          <button className="icon-btn help-btn" onClick={startTour} title="Ver el recorrido de la app" aria-label="Ver el recorrido de la app">
+            <CircleHelp size={18} />
+          </button>
           <ThemeToggle theme={theme} onChange={setTheme} />
           <button className="icon-btn" onClick={reload} disabled={loading || !online} title="Actualizar" aria-label="Actualizar">
             <RefreshCw size={18} className={loading ? 'spin' : ''} />
@@ -361,6 +391,8 @@ export default function App() {
           onClose={() => setCreating(false)}
         />
       )}
+
+      {touring && <Tour onClose={endTour} />}
 
       {view === 'repos' && checkedRepos.length > 0 && (
         <BatchBar gh={gh} repos={checkedRepos} knownTopics={knownTopics} onUpdated={replaceRepo} onClear={() => setChecked(new Set())} />
