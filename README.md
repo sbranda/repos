@@ -2,7 +2,7 @@
 
 App web para administrar tus repositorios de GitHub desde un solo lugar. Se publica en **https://sbranda.github.io/repos/**.
 
-La puede usar **cualquier persona con una cuenta de GitHub**: cada uno entra con su propio token y ve sus propios repos. No hay servidor en el medio: la app habla directo con `api.github.com` desde tu navegador, así que nadie más ve tus datos ni tu token.
+La puede usar **cualquier persona con una cuenta de GitHub**: cada uno entra con **Entrar con GitHub** (o con su propio token) y ve sus propios repos. La app habla directo con `api.github.com` desde tu navegador, así que nadie más ve tus datos ni tu token. El único servidor es uno chico que se usa una vez al entrar con GitHub (ver más abajo).
 
 ## Qué hace
 
@@ -26,7 +26,9 @@ Instalada se abre en su propia ventana y carga aunque no haya conexión. Los dat
 
 ## Cómo entrar
 
-La app es estática y corre entera en tu navegador. Para hablar con GitHub usa un **token personal** que pegás al entrar:
+La forma más simple es el botón **Entrar con GitHub**: GitHub te pregunta si le das acceso a "Mis repos" y volvés adentro, sin crear nada. Pide los permisos `repo` y `security_events` (lo mismo que un token classic), así que ve tus repos y los de tus organizaciones.
+
+Si preferís elegir permisos más finos, también podés entrar con un **token personal**:
 
 1. Creá un [fine-grained token](https://github.com/settings/personal-access-tokens/new).
 2. En **Repository access** elegí **All repositories**.
@@ -41,6 +43,19 @@ La app muestra tus repos y los de las organizaciones de las que sos miembro, sie
 - Un **fine-grained token** sirve para una sola cuenta: en **Resource owner** elegís tu usuario o una organización. Para una organización puede hacer falta que un admin lo apruebe.
 - Para ver tu cuenta y tus organizaciones juntas, usá un [token classic](https://github.com/settings/tokens/new?scopes=repo,security_events&description=Mis%20repos) con los permisos `repo` y `security_events`. Si la organización usa SSO, autorizá el token con **Configure SSO**.
 - Los repos nuevos se crean siempre en tu cuenta personal.
+
+## Entrar con GitHub: cómo está armado
+
+GitHub Pages no puede guardar secretos, y para cambiar el permiso que da GitHub por un token hace falta el *client secret* de una OAuth App. Por eso hay un servidor chico en [`worker/index.js`](worker/index.js) (Cloudflare Worker, plan gratis): recibe el código que GitHub le da a la app, lo cambia por el token y se lo devuelve. No guarda nada y solo acepta pedidos de `https://sbranda.github.io`.
+
+Para configurarlo una vez:
+
+1. **Cloudflare** (cuenta gratis): *Workers & Pages → Create → Start with Hello World*, nombre `mis-repos-login`, *Deploy*. Después *Edit code*, reemplazá todo por el contenido de `worker/index.js` y *Deploy*. Anotá la dirección (`https://mis-repos-login.<algo>.workers.dev`).
+2. **GitHub**: [New OAuth App](https://github.com/settings/applications/new) con *Homepage URL* y *Redirect URI* (o *Authorization callback URL*) `https://sbranda.github.io/repos/`. Dejá **sin tildar** *Expire user access tokens*: la app no renueva el acceso sola. Copiá el *Client ID* y tocá *Generate a new client secret*.
+3. **Cloudflare**, en el Worker: *Settings → Variables and Secrets*. Agregá `GITHUB_CLIENT_ID` (Text) y `GITHUB_CLIENT_SECRET` (**Secret**) y *Deploy*. Abrí la dirección del Worker: tiene que decir "funcionando".
+4. **Este repo**: *Settings → Secrets and variables → Actions → Variables*, agregá `OAUTH_CLIENT_ID` (el Client ID) y `OAUTH_WORKER_URL` (la dirección del Worker). En el próximo deploy aparece el botón.
+
+Sin esas dos variables la app se publica igual, sin el botón, y se entra solo con token. Si tu copia vive en otro dominio, cargá `ALLOWED_ORIGINS` en el Worker (por ejemplo `https://otro.github.io`).
 
 ## Tener tu propia copia
 
@@ -59,4 +74,4 @@ npm run dev      # http://localhost:5173/repos/
 npm run build    # genera dist/
 ```
 
-Stack: React 19, Vite y TypeScript, sin dependencias extra. La API de GitHub se llama con `fetch` desde `src/github.ts`.
+Stack: React 19, Vite y TypeScript, sin dependencias extra. Para probar *Entrar con GitHub* en local, corré con `VITE_OAUTH_CLIENT_ID` y `VITE_OAUTH_WORKER_URL` (el callback de la OAuth App tiene que apuntar a tu dirección local). La API de GitHub se llama con `fetch` desde `src/github.ts`.

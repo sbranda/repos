@@ -25,6 +25,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          # Para "Entrar con GitHub" (Settings → Secrets and variables → Actions → Variables).
+          # Si faltan, la app se publica igual y solo se entra con token.
+          VITE_OAUTH_CLIENT_ID: ${{ vars.OAUTH_CLIENT_ID }}
+          VITE_OAUTH_WORKER_URL: ${{ vars.OAUTH_WORKER_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
