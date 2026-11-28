@@ -1,4 +1,4 @@
-// Atajos de teclado: "/" para buscar y flechas para moverse por la lista de repos.
+// Atajos de teclado: "/" para buscar y flechas para moverse por la lista de repos y la de pendientes.
 
 import { useEffect } from 'react'
 
@@ -29,6 +29,11 @@ function columns(list: HTMLElement[]): number {
   const top = list[0].getBoundingClientRect().top
   const n = list.findIndex((r) => Math.abs(r.getBoundingClientRect().top - top) > 4)
   return n === -1 ? list.length : n
+}
+
+/** Los títulos de la lista de Pendientes (uno por PR o issue). */
+function inboxRows(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>('.inbox-list .inbox-title')]
 }
 
 function focusRow(el: HTMLElement | undefined) {
@@ -63,6 +68,30 @@ export function useKeyboardShortcuts(enabled: boolean) {
         } else if (e.key === 'Escape' && !active.value) {
           active.blur()
         }
+        return
+      }
+
+      // En el buscador de Pendientes, flecha abajo baja a la lista.
+      if (active instanceof HTMLInputElement && active.type === 'search' && active.closest('.inbox-filters')) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault()
+          focusRow(inboxRows()[0])
+        } else if (e.key === 'Escape' && !active.value) {
+          active.blur()
+        }
+        return
+      }
+
+      // Flechas sobre un pendiente: arriba y abajo, Inicio y Fin. Arriba desde el primero vuelve al buscador.
+      if (active instanceof HTMLElement && active.classList.contains('inbox-title')) {
+        const list = inboxRows()
+        const i = list.indexOf(active)
+        const target: Record<string, number> = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 }
+        if (i === -1 || !(e.key in target)) return
+        e.preventDefault()
+        const next = target[e.key]
+        if (next < 0) searchBox()?.focus()
+        else focusRow(list[Math.min(next, list.length - 1)])
         return
       }
 

@@ -128,11 +128,18 @@ export interface SearchItem {
   updated_at: string
   created_at?: string
   draft?: boolean
-  user?: { login: string; avatar_url: string } | null
+  user?: { login: string; avatar_url: string; type?: string } | null
   labels?: { name: string; color: string }[]
   comments?: number
   /** Presente solo en los PRs. */
   pull_request?: unknown
+}
+
+/** Por qué algo está en "Te esperan". */
+export type PendingReason = 'review' | 'assigned' | 'mention' | 'unanswered'
+
+export interface PendingItem extends SearchItem {
+  reasons: PendingReason[]
 }
 
 export interface SearchResult {
@@ -360,8 +367,42 @@ export class GitHub {
    * devuelve de a 100 y como mucho 1000 resultados.
    */
   async searchAllOpen(owners: string[], kind: 'pr' | 'issue', max = 300): Promise<SearchResult> {
-    const q = encodeURIComponent(`is:open is:${kind} ${ownersQuery(owners)} archived:false`)
-    let next: string | null = `/search/issues?q=${q}&sort=updated&order=desc&per_page=100`
+    return this.searchIssues(`is:open is:${kind} ${ownersQuery(owners)} archived:false`, max)
+  }
+
+  /**
+   * Lo que te espera a vos en los repos de esas cuentas: PRs donde te pidieron revisión,
+   * cosas asignadas, menciones y lo que abrió otra persona y nadie contestó todavía.
+   * Un mismo PR o issue puede aparecer por varios motivos: se junta en uno solo.
+   */
+  async searchPending(owners: string[], login: string, max = 200): Promise<{ items: PendingItem[]; truncated: boolean }> {
+    const base = `is:open ${ownersQuery(owners)} archived:false`
+    const queries: Record<PendingReason, string> = {
+      review: `${base} is:pr review-requested:${login}`,
+      assigned: `${base} assignee:${login}`,
+      mention: `${base} mentions:${login}`,
+      unanswered: `${base} -author:${login} comments:0`,
+    }
+    const reasons = Object.keys(queries) as PendingReason[]
+    const results = await Promise.all(reasons.map((r) => this.searchIssues(queries[r], max)))
+    const byId = new Map<number, PendingItem>()
+    let truncated = false
+    results.forEach((res, i) => {
+      const reason = reasons[i]
+      if (res.total_count > res.items.length) truncated = true
+      for (const item of res.items) {
+        // Los PRs de bots (Dependabot y compañía) no esperan respuesta: ya están en Seguridad.
+        if (reason === 'unanswered' && item.user?.type === 'Bot') continue
+        const prev = byId.get(item.id)
+        if (prev) prev.reasons.push(reason)
+        else byId.set(item.id, { ...item, reasons: [reason] })
+      }
+    })
+    return { items: [...byId.values()], truncated }
+  }
+
+  private async searchIssues(query: string, max: number): Promise<SearchResult> {
+    let next: string | null = `/search/issues?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=100`
     const items: SearchItem[] = []
     let total = 0
     while (next && items.length < max) {
