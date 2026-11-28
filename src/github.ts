@@ -23,6 +23,8 @@ export interface Repo {
   has_pages: boolean
   /** Etiquetas (topics). GitHub las manda en la lista; puede faltar en respuestas viejas. */
   topics?: string[]
+  /** Si es una plantilla: se puede usar para crear repos nuevos con sus archivos. */
+  is_template?: boolean
 }
 
 export interface User {
@@ -98,6 +100,12 @@ export interface PagesSite {
 }
 
 export interface NewRepo {
+  /** Dónde se crea: tu usuario o una organización. */
+  owner: string
+  /** true si owner es tu cuenta personal. */
+  personal: boolean
+  /** Repo plantilla (ej. "sbranda/base"), o '' para empezar de cero. Con plantilla no se usan README ni .gitignore. */
+  template: string
   name: string
   description: string
   private: boolean
@@ -432,26 +440,79 @@ export class GitHub {
   }
 
   async createRepo(repo: NewRepo): Promise<Repo> {
-    const body: Record<string, unknown> = {
-      name: repo.name,
-      description: repo.description || undefined,
-      private: repo.private,
-      auto_init: repo.auto_init,
-    }
-    if (repo.gitignore_template) body.gitignore_template = repo.gitignore_template
-    if (repo.license_template) body.license_template = repo.license_template
+    const where = repo.personal ? 'tu cuenta' : `la organización ${repo.owner}`
     try {
-      const { data } = await this.request<Repo>('/user/repos', { method: 'POST', body: JSON.stringify(body) })
+      if (repo.template) {
+        // Copia los archivos de la plantilla. GitHub arma el repo y los archivos llegan unos segundos después.
+        const { data } = await this.request<Repo>(`/repos/${repo.template}/generate`, {
+          method: 'POST',
+          body: JSON.stringify({
+            owner: repo.owner,
+            name: repo.name,
+            description: repo.description || undefined,
+            private: repo.private,
+            include_all_branches: false,
+          }),
+        })
+        return data
+      }
+      const body: Record<string, unknown> = {
+        name: repo.name,
+        description: repo.description || undefined,
+        private: repo.private,
+        auto_init: repo.auto_init,
+      }
+      if (repo.gitignore_template) body.gitignore_template = repo.gitignore_template
+      if (repo.license_template) body.license_template = repo.license_template
+      const path = repo.personal ? '/user/repos' : `/orgs/${encodeURIComponent(repo.owner)}/repos`
+      const { data } = await this.request<Repo>(path, { method: 'POST', body: JSON.stringify(body) })
       return data
     } catch (err) {
-      if (err instanceof GitHubError && err.status === 422 && /already exists/i.test(err.message)) {
-        throw new GitHubError(422, `Ya tenés un repo llamado "${repo.name}".`)
+      if (err instanceof GitHubError && err.status === 422 && /already exists|name already/i.test(err.message)) {
+        throw new GitHubError(422, `Ya hay un repo llamado "${repo.name}" en ${where}.`)
       }
       if (err instanceof GitHubError && (err.status === 403 || err.status === 404)) {
         throw new GitHubError(
           err.status,
-          'GitHub no dejó crear el repo. Revisá que el token tenga "All repositories" y el permiso "Administration: Read and write".',
+          repo.personal
+            ? 'GitHub no dejó crear el repo. Si usás token personal, revisá que tenga "All repositories" y el permiso "Administration: Read and write".'
+            : `GitHub no dejó crear el repo en ${repo.owner}. Puede ser que la organización no deje crear repos a sus miembros, que no haya aprobado la app "Mis repos" (si entraste con GitHub) o que el token no sea de esa organización.`,
         )
+      }
+      throw err
+    }
+  }
+
+  /** Organizaciones donde estás. Si GitHub no deja verlas, devuelve lista vacía: también salen de tus repos. */
+  async listOrgs(): Promise<string[]> {
+    try {
+      const orgs = await this.paginate<{ login: string }>('/user/orgs?per_page=100')
+      return orgs.map((o) => o.login)
+    } catch {
+      return []
+    }
+  }
+
+  /** Agrega un archivo LICENSE con la licencia elegida. Sirve para repos creados desde una plantilla. */
+  async addLicense(repo: Repo, key: string, holder: string): Promise<void> {
+    const { data: lic } = await this.request<{ body: string }>(`/licenses/${encodeURIComponent(key)}`)
+    const text = lic.body
+      .replace(/\[year\]|\[yyyy\]/g, String(new Date().getFullYear()))
+      .replace(/\[fullname\]|\[name of copyright owner\]/g, holder)
+    const bytes = new TextEncoder().encode(text)
+    let bin = ''
+    for (const b of bytes) bin += String.fromCharCode(b)
+    try {
+      await this.request(`/repos/${repo.full_name}/contents/LICENSE`, {
+        method: 'PUT',
+        body: JSON.stringify({ message: 'Agregar licencia', content: btoa(bin) }),
+      })
+    } catch (err) {
+      if (err instanceof GitHubError && err.status === 422 && /sha/i.test(err.message)) {
+        throw new GitHubError(422, 'La plantilla ya trae un archivo LICENSE, así que quedó el de la plantilla.')
+      }
+      if (err instanceof GitHubError && err.status === 403) {
+        throw new GitHubError(403, 'GitHub no dejó agregar la licencia. Si usás token personal, necesita "Contents: Read and write".')
       }
       throw err
     }

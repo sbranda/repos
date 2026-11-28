@@ -327,12 +327,15 @@ export default function App() {
         <NewRepoDialog
           gh={gh}
           login={user.login}
+          userName={user.name}
+          owners={owners}
+          account={account}
           repos={repos}
           knownTopics={knownTopics}
           onCreated={(r) => {
             // Lo sumamos arriba de todo y lo dejamos abierto, sin filtros que lo escondan.
             setRepos((list) => [r, ...list.filter((x) => x.id !== r.id)])
-            // Se crea en tu cuenta personal: si estabas mirando una organización, pasamos a la tuya.
+            // Si estabas mirando otra cuenta, pasamos a la del repo nuevo para que se vea.
             if (account && account !== r.owner.login) setAccount(r.owner.login)
             setFilters(DEFAULT_FILTERS)
             setView('repos')

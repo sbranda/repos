@@ -12,6 +12,7 @@ La puede usar **cualquier persona con una cuenta de GitHub**: cada uno entra con
 - En el detalle de cada repo muestra el README y los últimos commits de la rama principal.
 - Muestra si cada repo tiene sitio en GitHub Pages, con link directo, y permite activarlo, cambiar desde qué rama o carpeta se publica, o desactivarlo.
 - Permite renombrar, cambiar la descripción, el sitio web y la visibilidad, y archivar o desarchivar.
+- Crea repos nuevos en tu cuenta o en una organización, con descripción, visibilidad, etiquetas, plantilla (tus repos marcados como *Template repository*), licencia, `.gitignore`, README y GitHub Pages.
 - Acciones en lote sobre varios repos a la vez: archivar, desarchivar, hacer privados o públicos.
 - Todo cambio pide confirmación antes de aplicarse. Borrar repos no está disponible a propósito.
 
