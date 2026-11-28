@@ -17,7 +17,10 @@ export default {
       .map((s) => s.trim().replace(/\/+$/, ''))
       .filter(Boolean)
     const origin = request.headers.get('Origin')
-    const configured = Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET)
+    // trim: al pegar en el panel a veces se cuela un espacio o un salto de línea.
+    const clientId = (env.GITHUB_CLIENT_ID || '').trim()
+    const clientSecret = (env.GITHUB_CLIENT_SECRET || '').trim()
+    const configured = Boolean(clientId && clientSecret)
 
     // Abrirlo en el navegador sirve para chequear que está andando.
     if (request.method === 'GET' && !origin) {
@@ -54,7 +57,7 @@ export default {
       const res = await fetch('https://github.com/login/oauth/access_token', {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'User-Agent': 'mis-repos-login' },
-        body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code }),
+        body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, code }),
       })
       data = await res.json()
     } catch {

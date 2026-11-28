@@ -105,7 +105,15 @@ export async function exchangeCode(code: string): Promise<string> {
   if (!res.ok || !data.access_token) {
     if (data.error === 'bad_verification_code') throw new Error('El ingreso venció. Tocá "Entrar con GitHub" de nuevo.')
     if (data.error === 'not_configured') throw new Error('El servidor de ingreso todavía no está configurado. Por ahora entrá con un token.')
-    throw new Error('GitHub no dejó completar el ingreso. Probá de nuevo o entrá con un token.')
+    const hints: Record<string, string> = {
+      incorrect_client_credentials: 'el client secret o el Client ID cargados en Cloudflare no coinciden con la OAuth App',
+      redirect_uri_mismatch: 'la Redirect URI de la OAuth App no es https://sbranda.github.io/repos/',
+      origin_not_allowed: 'el servidor no acepta pedidos desde este sitio (revisá ALLOWED_ORIGINS en Cloudflare)',
+      github_unreachable: 'el servidor no pudo hablar con GitHub',
+    }
+    const code = data.error ?? `HTTP ${res.status}`
+    const why = hints[code] ? `: ${hints[code]}` : ''
+    throw new Error(`GitHub no dejó completar el ingreso${why}. Probá de nuevo o entrá con un token. (código: ${code})`)
   }
   return data.access_token
 }
